@@ -11,7 +11,6 @@ paper.addEventListener("mousedown", (e) => {
   dragTargetId = Number(target.dataset.id);
 
   const text = texts.find((v) => v.id === dragTargetId);
-
   const rect = paper.getBoundingClientRect();
 
   isDragging = true;
@@ -26,8 +25,21 @@ document.addEventListener("mousemove", (e) => {
   const text = texts.find((v) => v.id === dragTargetId);
   const rect = paper.getBoundingClientRect();
 
-  text.x = e.clientX - rect.left - offsetX;
-  text.y = e.clientY - rect.top - offsetY;
+  // text.x = e.clientX - rect.left - offsetX;
+  // text.y = e.clientY - rect.top - offsetY;
+
+  const el = document.querySelector(`[data-id="${dragTargetId}"]`);
+
+  if (!text || !el) return;
+
+  let nextX = e.clientX - rect.left - offsetX;
+  let nextY = e.clientY - rect.top - offsetY;
+
+  nextX = Math.max(0, Math.min(nextX, paper.clientWidth - el.offsetWidth));
+  nextY = Math.max(0, Math.min(nextY, paper.clientHeight - el.offsetHeight));
+
+  text.x = nextX;
+  text.y = nextY;
 
   handleRendering();
 });

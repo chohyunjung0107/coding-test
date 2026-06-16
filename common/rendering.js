@@ -48,7 +48,8 @@ function handleRendering() {
 
       if (item.id === seletedId) {
         div.style.border = "1px solid #4285f4";
-        div.style.background = "red";
+        div.style.color = "#4285f4";
+        div.style.background = "#ddd";
       }
 
       if (item.vertical === true) {

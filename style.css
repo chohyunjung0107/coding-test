@@ -22,11 +22,6 @@ h1 {
   position: relative;
   display: inline-block;
 }
-canvas {
-  background: #fff;
-  border: 1px solid #ddd;
-  display: block;
-}
 
 #paper {
   width: 500px;
@@ -36,30 +31,14 @@ canvas {
 }
 
 /* Canvas 위에 띄우는 인풋 */
-#floatInput {
-  position: absolute;
-  display: none;
-  border: none;
-  outline: none;
-  background: transparent;
-  font-family: sans-serif;
-  color: #4285f4;
-  padding: 0;
-  margin: 0;
-  line-height: 1;
-  white-space: nowrap;
-  z-index: 10;
-  caret-color: #4285f4;
-}
 
 .floatText {
   position: absolute;
-  /* display: none; */
   border: none;
   outline: none;
   background: transparent;
   font-family: sans-serif;
-  color: #4285f4;
+  color: #333;
   padding: 0;
   margin: 0;
   line-height: 1;
