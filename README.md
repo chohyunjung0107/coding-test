@@ -109,7 +109,7 @@ Canvas 방식의 문자 단위 렌더링 대신 CSS 속성을 활용하여 구�
 ## 실행 방법
 
 ```bash
-git clone <repository>
+git clone https://github.com/chohyunjung0107/coding-test.git
 cd project
 open index.html
 ```
