@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Canvas 텍스트 에디터 코딩테스트</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: sans-serif; display: flex; flex-direction: column; align-items: center; padding: 32px 20px; background: #f5f5f5; }
+  h1 { font-size: 18px; font-weight: 500; margin-bottom: 20px; color: #333; }
+
+  .wrap { position: relative; display: inline-block; }
+  canvas { background: #fff; border: 1px solid #ddd; display: block; }
+
+  /* Canvas 위에 띄우는 인풋 */
+  #floatInput {
+    position: absolute;
+    display: none;
+    border: none;
+    outline: none;
+    background: transparent;
+    font-family: sans-serif;
+    color: #4285f4;
+    padding: 0;
+    margin: 0;
+    line-height: 1;
+    white-space: nowrap;
+    z-index: 10;
+    caret-color: #4285f4;
+  }
+
+  .toolbar { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; width: 500px; }
+  .group { display: flex; gap: 6px; }
+  .divider { width: 1px; background: #ddd; margin: 0 2px; }
+  button {
+    padding: 7px 14px; font-size: 13px; border: 1px solid #ccc;
+    background: #fff; border-radius: 6px; cursor: pointer; white-space: nowrap;
+  }
+  button:hover { background: #f0f0f0; }
+  button.active { background: #e8f0fe; border-color: #4285f4; color: #4285f4; }
+  .hint { margin-top: 12px; font-size: 12px; color: #999; }
+</style>
+</head>
+<body>
+<h1>Canvas 텍스트 에디터</h1>
+
+<div class="wrap">
+  <canvas id="canvas" width="500" height="500"></canvas>
+  <input id="floatInput" type="text" />
+</div>
+
+<div class="toolbar">
+  <div class="group">
+    <button id="btnH">수평 가운데</button>
+    <button id="btnV">수직 가운데</button>
+    <button id="btnC">전체 가운데</button>
+  </div>
+  <div class="divider"></div>
+  <div class="group">
+    <button id="btnHoriz" class="active">가로 쓰기</button>
+    <button id="btnVert">세로 쓰기</button>
+  </div>
+</div>
+
+<p class="hint">클릭 → 선택 &nbsp;|&nbsp; 더블클릭 → 텍스트 수정 &nbsp;|&nbsp; 드래그 → 이동 &nbsp;|&nbsp; Enter / Escape → 수정 완료</p>
+
+<script>
+  const canvas = document.getElementById('canvas');
+  const ctx = canvas.getContext('2d');
+  const floatInput = document.getElementById('floatInput');
+  const W = canvas.width;
+  const H = canvas.height;
+
+  const texts = [
+    { id: 0, text: '안녕하세요', x: 60,  y: 80,  fontSize: 24, vertical: false },
+    { id: 1, text: 'Hello',      x: 300, y: 200, fontSize: 36, vertical: false },
+    { id: 2, text: '파피에디터', x: 180, y: 370, fontSize: 20, vertical: false },
+  ];
+
+  let selectedId = null;
+  let editingId  = null;
+  let dragging   = false;
+  let dragOffsetX = 0;
+  let dragOffsetY = 0;
+
+  // ── 측정 ──────────────────────────────────────────────
+  function measure(t) {
+    ctx.font = `${t.fontSize}px sans-serif`;
+    if (t.vertical) {
+      const charH = t.fontSize * 1.2;
+      return { w: t.fontSize, h: charH * [...t.text].length };
+    }
+    return { w: ctx.measureText(t.text).width, h: t.fontSize };
+  }
+
+  // ── 그리기 ────────────────────────────────────────────
+  function draw() {
+    ctx.clearRect(0, 0, W, H);
+    texts.forEach(t => {
+      if (t.id === editingId) return; // 편집 중인 건 floatInput이 대신 보여줌
+
+      const { w, h } = measure(t);
+      ctx.font = `${t.fontSize}px sans-serif`;
+      ctx.textBaseline = 'top';
+
+      if (t.id === selectedId) {
+        ctx.fillStyle = '#e8f0fe';
+        ctx.fillRect(t.x - 4, t.y - 4, w + 8, h + 8);
+        ctx.strokeStyle = '#4285f4';
+        ctx.lineWidth = 1.5;
+        ctx.strokeRect(t.x - 4, t.y - 4, w + 8, h + 8);
+      }
+
+      ctx.fillStyle = t.id === selectedId ? '#4285f4' : '#333';
+
+      if (t.vertical) {
+        const charH = t.fontSize * 1.2;
+        [...t.text].forEach((ch, i) => {
+          const cw = ctx.measureText(ch).width;
+          ctx.fillText(ch, t.x + (t.fontSize - cw) / 2, t.y + i * charH);
+        });
+      } else {
+        ctx.fillText(t.text, t.x, t.y);
+      }
+    });
+  }
+
+  // ── floatInput 위치 동기화 ────────────────────────────
+  function syncInput(t) {
+    const rect = canvas.getBoundingClientRect();
+    const canvasRect = canvas.offsetTop; // 부모 기준 offset
+    floatInput.style.left   = (t.x - 4) + 'px';
+    floatInput.style.top    = (t.y - 2) + 'px';
+    floatInput.style.fontSize = t.fontSize + 'px';
+    floatInput.style.width  = Math.max(measure(t).w + 40, 60) + 'px';
+  }
+
+  // ── 편집 시작 ─────────────────────────────────────────
+  function startEdit(t) {
+    editingId = t.id;
+    selectedId = t.id;
+    syncInput(t);
+    floatInput.value = t.text;
+    floatInput.style.display = 'block';
+    floatInput.focus();
+    floatInput.select();
+    draw();
+  }
+
+  // ── 편집 완료 ─────────────────────────────────────────
+  function commitEdit() {
+    if (editingId === null) return;
+    const t = texts.find(t => t.id === editingId);
+    const val = floatInput.value.trim();
+    if (val) t.text = val;
+    floatInput.style.display = 'none';
+    floatInput.value = '';
+    editingId = null;
+    draw();
+  }
+
+  // ── 유틸 ──────────────────────────────────────────────
+  function getPos(e) {
+    const rect = canvas.getBoundingClientRect();
+    return { x: e.clientX - rect.left, y: e.clientY - rect.top };
+  }
+
+  function hitTest(mx, my) {
+    for (let i = texts.length - 1; i >= 0; i--) {
+      const t = texts[i];
+      const { w, h } = measure(t);
+      if (mx >= t.x - 4 && mx <= t.x + w + 4 &&
+          my >= t.y - 4 && my <= t.y + h + 4) return t;
+    }
+    return null;
+  }
+
+  function getSelected() {
+    return texts.find(t => t.id === selectedId) || null;
+  }
+
+  function updateDirBtns() {
+    const t = getSelected();
+    document.getElementById('btnHoriz').classList.toggle('active', !t || !t.vertical);
+    document.getElementById('btnVert').classList.toggle('active', !!t && t.vertical);
+  }
+
+  // ── 마우스 이벤트 ─────────────────────────────────────
+  canvas.addEventListener('mousedown', e => {
+    if (editingId !== null) { commitEdit(); return; }
+
+    const { x, y } = getPos(e);
+    const hit = hitTest(x, y);
+
+    if (hit) {
+      selectedId = hit.id;
+      dragging = true;
+      dragOffsetX = x - hit.x;
+      dragOffsetY = y - hit.y;
+      canvas.style.cursor = 'grabbing';
+    } else {
+      selectedId = null;
+      dragging = false;
+    }
+    updateDirBtns();
+    draw();
+  });
+
+  canvas.addEventListener('mousemove', e => {
+    const { x, y } = getPos(e);
+    if (dragging && selectedId !== null) {
+      const t = getSelected();
+      t.x = x - dragOffsetX;
+      t.y = y - dragOffsetY;
+      draw();
+      return;
+    }
+    canvas.style.cursor = hitTest(x, y) ? 'grab' : 'default';
+  });
+
+  canvas.addEventListener('mouseup', () => {
+    dragging = false;
+    canvas.style.cursor = selectedId !== null ? 'grab' : 'default';
+  });
+
+  canvas.addEventListener('mouseleave', () => { dragging = false; });
+
+  canvas.addEventListener('dblclick', e => {
+    const { x, y } = getPos(e);
+    const hit = hitTest(x, y);
+    if (hit) startEdit(hit);
+  });
+
+  // ── floatInput 이벤트 ─────────────────────────────────
+  floatInput.addEventListener('keydown', e => {
+    if (e.key === 'Enter')  { commitEdit(); e.preventDefault(); }
+    if (e.key === 'Escape') { commitEdit(); }
+  });
+
+  // 입력할 때 너비 자동 확장
+  floatInput.addEventListener('input', () => {
+    const t = texts.find(t => t.id === editingId);
+    if (!t) return;
+    t.text = floatInput.value || ' ';
+    floatInput.style.width = Math.max(measure(t).w + 40, 60) + 'px';
+  });
+
+  // ── 툴바 ──────────────────────────────────────────────
+  document.getElementById('btnH').addEventListener('click', () => {
+    const t = getSelected(); if (!t) return;
+    t.x = (W - measure(t).w) / 2; draw();
+  });
+  document.getElementById('btnV').addEventListener('click', () => {
+    const t = getSelected(); if (!t) return;
+    t.y = (H - measure(t).h) / 2; draw();
+  });
+  document.getElementById('btnC').addEventListener('click', () => {
+    const t = getSelected(); if (!t) return;
+    const { w, h } = measure(t);
+    t.x = (W - w) / 2; t.y = (H - h) / 2; draw();
+  });
+  document.getElementById('btnHoriz').addEventListener('click', () => {
+    const t = getSelected(); if (!t) return;
+    t.vertical = false; updateDirBtns(); draw();
+  });
+  document.getElementById('btnVert').addEventListener('click', () => {
+    const t = getSelected(); if (!t) return;
+    t.vertical = true; updateDirBtns(); draw();
+  });
+
+  draw();
+</script>
+</body>
+</html>
