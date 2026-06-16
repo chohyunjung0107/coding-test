@@ -1,5 +1,6 @@
 # 파피 프론트엔드 코딩테스트
 
+기존 canvas코드와 스크립트에서 dom으로 리팩토링하였습니다.
 텍스트 객체를 선택, 이동, 편집할 수 있는 간단한 텍스트 에디터를 Vanilla JavaScript 기반으로 구현하였습니다.
 
 ## 구현 기능
@@ -29,6 +30,7 @@
 - 수직 가운데 정렬
 - 전체 가운데 정렬
 - DOM 크기(`offsetWidth`, `offsetHeight`)를 활용한 좌표 계산
+- 텍스트 미선택 후 버튼 클릭 시 얼럿
 
 ### 텍스트 편집
 
@@ -86,7 +88,6 @@ Canvas 방식의 문자 단위 렌더링 대신 CSS 속성을 활용하여 구�
 }
 ```
 
-
 ---
 
 ## 고려 사항
@@ -111,6 +112,6 @@ Canvas 방식의 문자 단위 렌더링 대신 CSS 속성을 활용하여 구�
 
 ```bash
 git clone https://github.com/chohyunjung0107/coding-test.git
-cd project
+cd coding-test
 open index.html
 ```
